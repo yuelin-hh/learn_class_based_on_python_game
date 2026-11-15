@@ -1,35 +1,37 @@
 try:
     from .config import config
+    from .map_layouts import build_walls
 except ImportError:  # Running main.py directly from the pac_man directory.
     from config import config
+    from map_layouts import build_walls
 import cv2
 
 class Map:
-    def __init__(self):
-        self.wall_h = [[False for j in range(config.map_size[1] + 1)]
-                        for i in range(config.map_size[0])]
-        self.wall_v = [[False for j in range(config.map_size[1])]
-                        for i in range(config.map_size[0] + 1)]
-        for i in range(config.map_size[0]):
-            self.wall_h[i][0] = True
-            self.wall_h[i][config.map_size[1]] = True
-        for j in range(config.map_size[1]):
-            self.wall_v[0][j] = True
-            self.wall_v[config.map_size[0]][j] = True
-        
-        for w in config.map_config.wall_h_list:
-            for i in range(w[0], w[1]):
-                try:
-                    self.wall_h[i][w[2]] = True
-                except:
-                    pass
-        for w in config.map_config.wall_v_list:
-            for i in range(w[1], w[2]):
-                try:
-                    self.wall_v[w[0]][i] = True
-                except:
-                    pass
-        
+    def __init__(self, layout=None):
+        self.layout = None
+        self.wall_h = []
+        self.wall_v = []
+        if layout is None:
+            self._build(config.map_size,
+                        config.map_config.wall_h_list,
+                        config.map_config.wall_v_list)
+        else:
+            self.load_layout(layout)
+
+    def _build(self, map_size, wall_h_list, wall_v_list):
+        self.wall_h, self.wall_v = build_walls(map_size, wall_h_list, wall_v_list)
+
+    def load_layout(self, layout):
+        """切换到一张地图：同时更新地图大小、墙体、出生点和豆子位置。"""
+        config.map_size = tuple(layout.map_size)
+        config.tile_size = int(layout.tile_size)
+        config.pacman_config.position = list(layout.pacman_position)
+        config.ghost_config.positions = [tuple(p) for p in layout.ghost_positions]
+        self._build(config.map_size, layout.wall_h_list, layout.wall_v_list)
+        config.bean_config.positions[:] = layout.bean_positions()
+        self.layout = layout
+        return self
+
 
     def on_render(self, frame):
         for i in range(config.map_size[0]):

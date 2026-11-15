@@ -22,15 +22,17 @@ gamemanager = GameManager(
     ghost_brains=[ChaseGhostBrain()],
 )
 
-def main():
-    cv2.namedWindow(config.window_name, cv2.WINDOW_AUTOSIZE)
+
+def _window_closed():
+    return cv2.getWindowProperty(config.window_name, cv2.WND_PROP_VISIBLE) < 1
+
+
+def play_round(gamemanager):
     last = time.time()
-    while (not config.is_end):
-        key = cv2.waitKey(1)  & 0xFF
-        if(key == 27 or 
-           cv2.getWindowProperty(config.window_name, cv2.WND_PROP_VISIBLE) < 1):
-            cv2.destroyAllWindows()
-            return
+    while gamemanager.status == gamemanager.RUNNING:
+        key = cv2.waitKey(1) & 0xFF
+        if(key == 27 or _window_closed()):
+            return False
         gamemanager.on_input(key)
         now = time.time()
         delta = now - last
@@ -43,11 +45,35 @@ def main():
 
         frame = gamemanager.on_render()
         cv2.imshow(config.window_name, frame)
-        
+    return True
 
-    frame = gamemanager.show_win()
-    cv2.imshow(config.window_name, frame)
-    cv2.waitKey(0)
+
+def wait_for_key(make_frame):
+    """显示一张结算画面并等待玩家按任意键；按 ESC 或关窗口返回 False。"""
+    cv2.imshow(config.window_name, make_frame())
+    while True:
+        key = cv2.waitKey(30) & 0xFF
+        if(key == 27 or _window_closed()):
+            return False
+        if(key != 255):
+            return True
+
+
+def main():
+    cv2.namedWindow(config.window_name, cv2.WINDOW_AUTOSIZE)
+    # 一共三局，每局换一张地图，每局限时 3 分钟
+    gamemanager.start_round(0)
+    while True:
+        if not play_round(gamemanager):
+            break
+        # 小局结算：存活时间、吃豆数量、时间分、吃豆分、本局总分
+        if not wait_for_key(gamemanager.show_round_result):
+            break
+        if not gamemanager.start_next_round():
+            # 三局打完，显示总分
+            wait_for_key(gamemanager.show_final_score)
+            break
+
     cv2.destroyAllWindows()
 
 if __name__ == "__main__":

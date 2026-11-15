@@ -16,9 +16,13 @@ class BeanConfig:
     ]
 
 class GhostConfig:
-    positions = [(1, 1)]
+    # 每局两个鬼的出生点，真正比赛时由 map_layouts.py 的地图覆盖
+    positions = [(1, 1), (14, 14)]
     radious = 15
     colors = [(255, 80, 80), (255, 120, 40), (180, 80, 255), (80, 120, 255)]
+    # 鬼的移动速度是吃豆人的 0.9 倍：吃豆人走 10 格，鬼只走 9 格
+    speed_ratio = 0.9
+
 
 class MapConfig:
     wall_color = (240, 240, 40)
@@ -74,5 +78,7 @@ class Config:
     is_end = False
     window_name = "pac_man"
     fps = 100
+    # 每一小局的比赛时长：3 分钟
+    round_duration = 3 * 60
 
 config = Config()
